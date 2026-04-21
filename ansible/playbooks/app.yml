@@ -1,0 +1,8 @@
+- hosts: app
+  roles:
+    - java
+    - springboot_app
+    - golang
+    - go_app
+    - nodejs
+    - express_app

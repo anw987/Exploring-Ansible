@@ -1,0 +1,75 @@
+
+########################################
+# INSTALL POSTGRESQL (DEFAULT RHEL)
+########################################
+- name: Install PostgreSQL server
+  dnf:
+    name:
+      - postgresql-server
+      - postgresql
+    state: present
+    update_cache: yes
+
+########################################
+# INIT DB
+########################################
+- name: Initialize database
+  command: postgresql-setup --initdb
+  args:
+    creates: /var/lib/pgsql/data/PG_VERSION
+
+########################################
+# ENABLE + START
+########################################
+- name: Enable and start PostgreSQL
+  service:
+    name: postgresql
+    state: started
+    enabled: yes
+
+########################################
+# CONFIGURE REMOTE ACCESS
+########################################
+- name: Allow listen on all interfaces
+  lineinfile:
+    path: /var/lib/pgsql/data/postgresql.conf
+    regexp: '^#?listen_addresses'
+    line: "listen_addresses = '*'"
+
+- name: Allow all IP access (TESTING ONLY)
+  lineinfile:
+    path: /var/lib/pgsql/data/pg_hba.conf
+    line: "host    all             all             0.0.0.0/0               md5"
+
+########################################
+# CREATE USER
+########################################
+- name: Create pgtest user
+  become_user: postgres
+  shell: |
+    psql -tc "SELECT 1 FROM pg_roles WHERE rolname='pgtest'" | grep -q 1 || \
+    psql -c "CREATE USER pgtest WITH PASSWORD 'test123';"
+
+- name: Grant privileges
+  become_user: postgres
+  shell: |
+    psql -c "ALTER USER pgtest WITH SUPERUSER;"
+
+########################################
+# FIREWALL
+########################################
+- name: Open PostgreSQL port
+  firewalld:
+    port: 5432/tcp
+    permanent: yes
+    state: enabled
+    immediate: yes
+
+########################################
+# RESTART
+########################################
+- name: Restart PostgreSQL
+  service:
+    name: postgresql
+    state: restarted
+

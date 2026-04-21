@@ -1,0 +1,19 @@
+- name: Enable CRB repository (required for some packages)
+  command: dnf config-manager --set-enabled crb
+  ignore_errors: yes
+  when: ansible_os_family == "RedHat"
+
+- name: Install OpenJDK 21 (RHEL 9)
+  dnf:
+    name: java-21-openjdk-devel
+    state: present
+    update_cache: yes
+  when: ansible_os_family == "RedHat"
+
+- name: Verify Java installation
+  command: java -version
+  register: java_version
+  changed_when: false
+
+- debug:
+    var: java_version.stdout_lines

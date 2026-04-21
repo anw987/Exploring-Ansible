@@ -1,0 +1,47 @@
+- name: Install Nginx
+  dnf:
+    name: nginx
+    state: present
+    update_cache: yes
+
+- name: Ensure Nginx is enabled and started
+  service:
+    name: nginx
+    state: started
+    enabled: yes
+
+- name: Create default index.html
+  copy:
+    dest: /usr/share/nginx/html/index.html
+    content: |
+      <!DOCTYPE html>
+      <html>
+      <head>
+          <title>Hello World</title>
+      </head>
+      <body>
+          <h1>Hello World from Ansible 🚀</h1>
+          <p>Nginx is working!</p>
+      </body>
+      </html>
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Ensure correct permissions on web root
+  file:
+    path: /usr/share/nginx/html
+    state: directory
+    mode: '0755'
+
+- name: Restart Nginx
+  service:
+    name: nginx
+    state: restarted
+
+- name: Open HTTP port in firewall
+  firewalld:
+    service: http
+    permanent: yes
+    state: enabled
+    immediate: yes

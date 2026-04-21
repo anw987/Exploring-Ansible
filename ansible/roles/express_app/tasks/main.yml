@@ -1,0 +1,165 @@
+
+########################################
+# CREATE SERVICE USER
+########################################
+- name: Create nodeapp user
+  user:
+    name: nodeapp
+    system: yes
+    shell: /sbin/nologin
+
+########################################
+# CREATE APP DIRECTORY
+########################################
+- name: Create Node app directory
+  file:
+    path: "{{ app_base_dir }}/node"
+    state: directory
+    owner: nodeapp
+    group: nodeapp
+    mode: '0755'
+
+########################################
+# CREATE SIMPLE EXPRESS APP
+########################################
+- name: Create app.js (styled UI)
+  copy:
+    dest: "{{ app_base_dir }}/node/app.js"
+    content: |
+      const express = require('express');
+      const app = express();
+      const port = 14045;
+
+      app.get('/', (req, res) => {
+        res.send(`
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Hello NodeJS</title>
+            <style>
+              body {
+                margin: 0;
+                height: 100vh;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                background: linear-gradient(135deg, #1e3c72, #2a5298);
+                font-family: Arial, sans-serif;
+                color: white;
+              }
+
+              .container {
+                text-align: center;
+              }
+
+              h1 {
+                font-size: 3em;
+                margin: 0;
+              }
+
+              p {
+                margin-top: 10px;
+                font-size: 1.2em;
+                opacity: 0.8;
+              }
+            </style>
+          </head>
+          <body>
+            <div class="container">
+              <h1>Hello NodeJS!! 🚀</h1>
+              <p>Running on port 14045</p>
+            </div>
+          </body>
+          </html>
+        `);
+      });
+
+      app.listen(port, '0.0.0.0', () => {
+        console.log(`App running on port ${port}`);
+      });
+    owner: nodeapp
+    group: nodeapp
+    mode: '0755'
+########################################
+# INIT NODE PROJECT
+########################################
+- name: Initialize npm project
+  shell: |
+    cd {{ app_base_dir }}/node
+    npm init -y
+  args:
+    creates: "{{ app_base_dir }}/node/package.json"
+
+- name: Install express
+  shell: |
+    cd {{ app_base_dir }}/node
+    npm install express
+  args:
+    creates: "{{ app_base_dir }}/node/node_modules"
+
+########################################
+# FIX PERMISSIONS (IMPORTANT)
+########################################
+- name: Ensure ownership
+  file:
+    path: "{{ app_base_dir }}/node"
+    owner: nodeapp
+    group: nodeapp
+    recurse: yes
+
+########################################
+# CREATE SYSTEMD SERVICE
+########################################
+- name: Create systemd service
+  copy:
+    dest: /etc/systemd/system/nodeapp.service
+    content: |
+      [Unit]
+      Description=Node.js Express App
+      After=network.target
+
+      [Service]
+      Type=simple
+      User=nodeapp
+      Group=nodeapp
+      WorkingDirectory={{ app_base_dir }}/node
+      ExecStart=/usr/bin/node app.js
+      Restart=always
+      RestartSec=5
+      Environment=NODE_ENV=production
+
+      NoNewPrivileges=true
+      PrivateTmp=true
+
+      [Install]
+      WantedBy=multi-user.target
+
+########################################
+# START SERVICE
+########################################
+- name: restart nodeapp
+  service:
+    name: nodeapp
+    state: restarted
+
+- name: Reload systemd
+  command: systemctl daemon-reload
+
+- name: Enable and start nodeapp
+  service:
+    name: nodeapp
+    state: started
+    enabled: yes
+
+########################################
+# OPEN FIREWALL
+########################################
+- name: Open port 14045
+  firewalld:
+    port: 14045/tcp
+    permanent: yes
+    state: enabled
+    immediate: yes
+

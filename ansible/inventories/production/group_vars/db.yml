@@ -1,0 +1,4 @@
+postgres_version: 16
+postgres_user: appuser
+postgres_password: apppass
+postgres_db: appdb

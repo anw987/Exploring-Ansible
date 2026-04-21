@@ -1,0 +1,4 @@
+- name: Create Go app dir
+  file:
+    path: "{{ app_base_dir }}/go"
+    state: directory

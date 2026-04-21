@@ -1,0 +1,7 @@
+- name: Install Node.js and npm
+  dnf:
+    name:
+      - nodejs
+      - npm
+    state: present
+    update_cache: yes

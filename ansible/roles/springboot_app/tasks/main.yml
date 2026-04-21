@@ -1,0 +1,9 @@
+- name: Create app directory
+  file:
+    path: "{{ app_base_dir }}/springboot"
+    state: directory
+
+- name: Copy jar (placeholder)
+  copy:
+    src: app.jar
+    dest: "{{ app_base_dir }}/springboot/app.jar"
